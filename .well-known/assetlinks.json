@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.chulluns.twa",
+      "sha256_cert_fingerprints": [
+        "87:D9:F0:02:71:81:58:43:13:E0:37:36:CB:16:87:7B:56:10:2C:45:8F:31:6E:2A:93:22:72:81:82:05:8C:96"
+      ]
+    }
+  }
+]
