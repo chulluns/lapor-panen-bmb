@@ -93,6 +93,7 @@
           <i data-lucide="sprout" class="w-6 h-6 text-white"></i>
         </div>
         <h1 class="text-xl font-bold tracking-tight">LaporPanen · Bani Muslih Boesairi</h1>
+        <p class="text-[11px] font-medium text-emerald-100/90 tracking-wide mt-1">Powered by BMC Farm</p>
       </div>
       <form id="loginForm" class="p-6 space-y-4" novalidate>
         <div>
@@ -112,6 +113,7 @@
         <button type="submit" class="w-full py-3 rounded-xl bg-emerald-800 text-white text-sm font-bold hover:bg-emerald-700 transition shadow-sm flex items-center justify-center gap-2">
           <i data-lucide="log-in" class="w-4 h-4"></i> Masuk ke Aplikasi
         </button>
+              <p class="text-center text-[11px] text-slate-400 pt-1">&copy; 2026 BMC Farm</p>
       </form>
     </div>
   </div>
@@ -127,7 +129,7 @@
         </div>
         <div class="leading-tight">
           <div class="font-bold text-emerald-950 text-sm sm:text-base tracking-tight">LaporPanen · Bani Muslih Boesairi</div>
-          <div class="text-[11px] sm:text-xs text-emerald-700/80">Digitalisasi Aset Waris &amp; Setoran Panen</div>
+          <div class="text-[11px] sm:text-xs font-medium text-emerald-700/90">Powered by BMC Farm</div>
         </div>
       </div>
 
@@ -779,7 +781,7 @@
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
               <div class="rounded-xl border border-slate-200 p-3 bg-slate-50/60">
                 <label for="dPengelola" class="block text-[11px] font-semibold text-slate-600 mb-1">Pengelola (%)</label>
-                <input type="number" id="dPengelola" min="0" max="100" step="0.5" value="20" class="input-field !py-1.5 text-sm font-bold" />
+                <input type="number" id="dPengelola" min="0" max="100" step="0.5" value="10" class="input-field !py-1.5 text-sm font-bold" />
                 <div id="dPengelolaRp" class="text-xs font-bold text-emerald-800 mt-1.5">Rp 0</div>
               </div>
               <div class="rounded-xl border border-slate-200 p-3 bg-slate-50/60">
@@ -789,7 +791,7 @@
               </div>
               <div class="rounded-xl border border-emerald-200 p-3 bg-emerald-50/60">
                 <label for="dPemilik" class="block text-[11px] font-semibold text-emerald-800 mb-1">Pemilik (%)</label>
-                <input type="number" id="dPemilik" min="0" max="100" step="0.5" value="35" class="input-field !py-1.5 text-sm font-bold" />
+                <input type="number" id="dPemilik" min="0" max="100" step="0.5" value="40" class="input-field !py-1.5 text-sm font-bold" />
                 <div id="dPemilikRp" class="text-xs font-bold text-emerald-900 mt-1.5">Rp 0</div>
               </div>
               <div class="rounded-xl border border-slate-200 p-3 bg-slate-50/60">
@@ -809,11 +811,11 @@
               </div>
               <div id="cardDInfaqShodaqoh" class="rounded-xl border border-amber-200 p-3 bg-amber-50/70 sm:col-span-3 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <label for="dInfaqShodaqoh" class="block text-xs font-bold text-amber-900">Infaq/Shodaqoh (%) <span class="font-normal text-amber-800">— default 0%</span></label>
+                  <label for="dInfaqShodaqoh" class="block text-xs font-bold text-amber-900">Infaq/Shodaqoh (%) <span class="font-normal text-amber-800">— default 5%</span></label>
                   <p class="text-[11px] text-amber-800/80">Opsional: isi persentase Infaq/Shodaqoh dari hasil bersih pemilik (total distribusi tetap wajib 100%).</p>
                 </div>
                 <div class="flex items-center gap-3">
-                  <input type="number" id="dInfaqShodaqoh" min="0" max="100" step="0.5" value="0" class="input-field !py-1.5 text-sm font-bold !w-24 bg-white" />
+                  <input type="number" id="dInfaqShodaqoh" min="0" max="100" step="0.5" value="5" class="input-field !py-1.5 text-sm font-bold !w-24 bg-white" />
                   <div id="dInfaqShodaqohRp" class="text-sm font-extrabold text-amber-950 min-w-[96px] text-right">Rp 0</div>
                 </div>
               </div>
@@ -1317,6 +1319,10 @@
 
   </main>
 
+  <footer class="max-w-5xl mx-auto px-4 sm:px-6 pt-4 pb-8 text-center text-xs text-slate-500 border-t border-slate-200/70 mt-8">
+    &copy; 2026 BMC Farm
+  </footer>
+
   <!-- Detail Modal -->
   <div id="detailModal" class="hidden fixed inset-0 z-50 bg-slate-950/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-emerald-100">
@@ -1684,7 +1690,7 @@
         }
         const tabFormBtn = document.getElementById('tabFormBtn');
         const tabEksporBtn = document.getElementById('tabEksporBtn');
-        if (tabFormBtn) tabFormBtn.classList.remove('hidden');
+        if (tabFormBtn) tabFormBtn.classList.toggle('hidden', !admin);
         if (tabEksporBtn) tabEksporBtn.classList.toggle('hidden', !admin);
 
         const btnAddA = document.getElementById('btnAddAset');
@@ -1694,6 +1700,10 @@
 
         const btnClear = document.getElementById('btnClearAll');
         if (btnClear) btnClear.classList.toggle('hidden', !admin);
+        ['btnLoadSampleTop', 'btnLoadSampleRekap', 'btnEmptyToForm'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.classList.toggle('hidden', !admin);
+        });
         const btnKirimSample = document.getElementById('btnKirimSample');
         if (btnKirimSample) btnKirimSample.classList.toggle('hidden', !admin);
         const fpInp = document.getElementById('fPemilik');
@@ -1710,8 +1720,9 @@
         if (rb) rb.textContent = String(getVisibleReports().length);
 
         const eksporVisible = !document.getElementById('viewEkspor').classList.contains('hidden');
-        if (!admin && eksporVisible) {
-          switchTab('form');
+        const formVisible = !document.getElementById('viewForm').classList.contains('hidden');
+        if (!admin && (eksporVisible || formVisible)) {
+          switchTab('rekap');
         } else {
           populateAssetDropdown();
           renderAssets();
@@ -1782,7 +1793,7 @@
             applyAccessControl();
             renderRekap();
             renderOwnerReports();
-            switchTab('form');
+            switchTab(isAdminUser(data.user) ? 'form' : 'rekap');
             showToast(`Selamat datang, ${data.user.nama}.`);
           } catch (ex) {
             err.textContent = 'Gagal terhubung ke server autentikasi. Pastikan Code.gs terbaru sudah di-deploy.';
@@ -1838,7 +1849,7 @@
 
 
       // Contoh data RIIL yang diekstrak dari file lampiran user
-      const DEFAULT_DIST = { pengelola: 20, tabunganIbu: 20, pemilik: 35, tabOps: 10, tabunganHaul: 10, bmc: 5, infaqShodaqoh: 0 };
+      const DEFAULT_DIST = { pengelola: 10, tabunganIbu: 20, pemilik: 40, tabOps: 10, tabunganHaul: 10, bmc: 5, infaqShodaqoh: 5 };
       // Contoh laporan dikosongkan demi privasi pada HTML publik (data dimuat dari Google Sheet)
       const SAMPLE_REPORTS = [];
       function normalizeReportKeys(r) {
@@ -1846,16 +1857,16 @@
         const copy = Object.assign({}, r);
         if (copy.detail && typeof copy.detail === 'object') {
           const d = Object.assign({}, copy.detail);
-          if (d.swInfaqShodaqoh === undefined && d.swInfaqShodaqoh !== undefined) d.swInfaqShodaqoh = d.swInfaqShodaqoh;
-          if (d.swTabunganIbu === undefined && d.swTabunganIbu !== undefined) d.swTabunganIbu = d.swTabunganIbu;
-          if (d.swTabunganHaul === undefined && d.swTabunganHaul !== undefined) d.swTabunganHaul = d.swTabunganHaul;
+          if (d.swInfaqShodaqoh === undefined && d['swZis'] !== undefined) d.swInfaqShodaqoh = d['swZis'];
+          if (d.swTabunganIbu === undefined && d['swIbuk'] !== undefined) d.swTabunganIbu = d['swIbuk'];
+          if (d.swTabunganHaul === undefined && d['swHaul'] !== undefined) d.swTabunganHaul = d['swHaul'];
           copy.detail = d;
         }
         if (copy.distribusi && typeof copy.distribusi === 'object') {
           const dist = Object.assign({}, copy.distribusi);
-          if (dist.tabunganIbu === undefined && dist.tabunganIbu !== undefined) dist.tabunganIbu = dist.tabunganIbu;
-          if (dist.tabunganHaul === undefined && dist.tabunganHaul !== undefined) dist.tabunganHaul = dist.tabunganHaul;
-          if (dist.infaqShodaqoh === undefined && dist.infaqShodaqoh !== undefined) dist.infaqShodaqoh = dist.infaqShodaqoh;
+          if (dist.tabunganIbu === undefined && dist['ibuk'] !== undefined) dist.tabunganIbu = dist['ibuk'];
+          if (dist.tabunganHaul === undefined && dist['haulAbah'] !== undefined) dist.tabunganHaul = dist['haulAbah'];
+          if (dist.infaqShodaqoh === undefined && dist['ziswaf'] !== undefined) dist.infaqShodaqoh = dist['ziswaf'];
           copy.distribusi = dist;
         }
         return copy;
@@ -2326,20 +2337,9 @@ ${ASSETS.map((a) => `    "${a.no}. ${a.nama} — ${a.pemilik} (${a.lokasi})"`).j
         const pemVal = Number(pemEl.value) || 0;
         const haulVal = haulEl ? (Number(haulEl.value) || 0) : 0;
         if (haulVal >= 100 && pemVal === 0 && !zakatZeroInfaqApplied) return;
-        if (zkPct === 0 && !zakatZeroInfaqApplied) {
-          if (pemVal >= 5 && zisVal < 5) {
-            const shift = 5 - zisVal;
-            zisEl.value = 5;
-            pemEl.value = Math.max(0, Math.round((pemVal - shift) * 100) / 100);
-            zakatZeroInfaqApplied = true;
-          }
-        } else if (zkPct > 0 && zakatZeroInfaqApplied) {
-          if (zisVal === 5) {
-            zisEl.value = 0;
-            pemEl.value = Math.round((pemVal + 5) * 100) / 100;
-          }
-          zakatZeroInfaqApplied = false;
-        }
+        // Aturan terbaru: Infaq/Shodaqoh tetap 5% dan tidak berubah otomatis meskipun zakat > 0%
+        zakatZeroInfaqApplied = false;
+        return;
       }
 
 
@@ -2705,7 +2705,7 @@ ${ASSETS.map((a) => `    "${a.no}. ${a.nama} — ${a.pemilik} (${a.lokasi})"`).j
       // ---- Navigation ----
       function switchTab(tab) {
         const _cu = getCurrentUser();
-        if (_cu && !isAdminUser(_cu) && tab === 'ekspor') tab = 'form';
+        if (_cu && !isAdminUser(_cu) && (tab === 'ekspor' || tab === 'form')) tab = 'rekap';
         const map = { form: 'viewForm', aset: 'viewAset', pemilik: 'viewPemilik', rekap: 'viewRekap', kirim: 'viewKirim', ekspor: 'viewEkspor' };
         const btns = { form: 'tabFormBtn', aset: 'tabAsetBtn', pemilik: 'tabPemilikBtn', rekap: 'tabRekapBtn', kirim: 'tabKirimBtn', ekspor: 'tabEksporBtn' };
         Object.keys(map).forEach((k) => {
@@ -3622,7 +3622,7 @@ function doPost(e) {
       return jsonOut({ ok: true, updatedAt: now });
     }
 
-    // Non-admin: hanya boleh update kontak diri sendiri & menambah laporan miliknya
+    // Non-admin (Pemilik): hanya boleh update kontak diri sendiri; tidak boleh menulis ke tab Laporan
     const existing = readAllData(ss);
     const me = existing.owners.find(o => o.id === session.ownerId);
     if (me && Array.isArray(body.owners)) {
@@ -3636,24 +3636,6 @@ function doPost(e) {
             break;
           }
         }
-      }
-    }
-    if (me && Array.isArray(body.reports)) {
-      const headers = ['id','tanggal','mode','aset_nama','pemilik','lokasi','sppt','pelapor','pendapatan_kotor','biaya_operasional','zakat_pct','zakat_basis','catatan','detail_json','bagi_hasil_json','distribusi_json','kendala_json','updated_at','harga_emas','tahun_hijriah','kelapa_tipe'];
-      const sh = ensureSheet(ss, 'Laporan', headers);
-      const allowedIncoming = body.reports.filter(r => ownerMatchesRow(me, r.pemilik));
-      const existingIds = new Set(existing.reports.map(r => r.id));
-      const toAppend = allowedIncoming.filter(r => !existingIds.has(r.id));
-      if (toAppend.length) {
-        const rows = toAppend.map(r => [
-          r.id, r.tanggal, r.mode, r.asetNama, r.pemilik, r.lokasi, r.sppt, r.pelapor || '',
-          Number(r._kotor) || 0, Number(r._biaya) || 0,
-          (r.zakat && r.zakat.pct) || 0, (r.zakat && r.zakat.basis) || 'kotor',
-          r.catatan || '', JSON.stringify(r.detail || {}), JSON.stringify(r.bagiHasil || {}),
-          JSON.stringify(r.distribusi || {}), JSON.stringify(r.kendala || []), now,
-          Number(r.hargaEmas) || 0, r._tahunHijriah || '', r._kelapaTipe || '-'
-        ]);
-        sh.getRange(sh.getLastRow() + 1, 1, rows.length, headers.length).setValues(rows);
       }
     }
     return jsonOut({ ok: true, updatedAt: now });
@@ -3920,6 +3902,7 @@ function doPost(e) {
 
       function handleFormSubmit(e) {
         e.preventDefault();
+        if (!isAdminUser()) { showToast('Akses input laporan hanya untuk Admin atau Super Admin.'); return; }
         const errBox = document.getElementById('formErrorBox');
         const mode = getCurrentMode();
         const asetSel = document.getElementById('fAsetSelect').value;
@@ -4983,7 +4966,7 @@ function doPost(e) {
         const finalY = doc.lastAutoTable.finalY + 8;
         doc.setFontSize(8);
         doc.setTextColor(100, 116, 139);
-        doc.text('Dokumen dibuat otomatis melalui aplikasi LaporPanen · Bani Muslih Boesairi.', 14, Math.min(finalY, 285));
+        doc.text('Dokumen dibuat otomatis melalui LaporPanen · Bani Muslih Boesairi — Powered by BMC Farm | © 2026 BMC Farm.', 14, Math.min(finalY, 285));
         doc.save(`rekap-bani-muslih-${todayISO()}.pdf`);
         showToast('File PDF rekap berhasil diunduh.');
       }
