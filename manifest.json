@@ -58,5 +58,38 @@
       "form_factor": "narrow",
       "label": "Tampilan Mobile LaporPanen · Bani Muslih Boesairi"
     }
+  ],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "related_applications": [],
+  "shortcuts": [
+    {
+      "name": "Input Laporan",
+      "short_name": "Laporan",
+      "description": "Catat setoran panen kebun, sawah, atau sewa lahan baru",
+      "url": "./#laporan",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Lihat Rekap",
+      "short_name": "Rekap",
+      "description": "Lihat rekapitulasi laporan dan evaluasi zakat tahunan Hijriah",
+      "url": "./#rekap",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }
