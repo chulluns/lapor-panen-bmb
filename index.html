@@ -305,14 +305,14 @@
 
             <div>
               <label for="fPemilik" class="block text-sm font-medium text-slate-800 mb-1.5">Pemilik Waris <span class="text-rose-600">*</span></label>
-              <input type="text" id="fPemilik" required placeholder="Contoh: BMC / Wakaf Lateng" class="input-field" />
+              <input type="text" id="fPemilik" required placeholder="Contoh: BMC / Muzayyinah Zaini" class="input-field" />
             </div>
             <div>
               <label for="fLokasi" class="block text-sm font-medium text-slate-800 mb-1.5">Lokasi</label>
               <input type="text" id="fLokasi" placeholder="Contoh: SOBO / KERTOSARI / SUDIMORO" class="input-field" />
             </div>
             <div>
-              <label for="fSppt" class="block text-sm font-medium text-slate-800 mb-1.5">No. SPPT <span class="text-slate-400 text-xs font-normal">(otomatis dari Excel)</span></label>
+              <label for="fSppt" class="block text-sm font-medium text-slate-800 mb-1.5">No. SPPT</label>
               <input type="text" id="fSppt" placeholder="35.10.170..." class="input-field font-mono text-xs sm:text-sm" />
             </div>
             <div>
@@ -325,7 +325,7 @@
             </div>
             <div>
               <label for="fPelapor" class="block text-sm font-medium text-slate-800 mb-1.5">Nama Pengelola / Pelapor <span class="text-rose-600">*</span></label>
-              <input type="text" id="fPelapor" required placeholder="Contoh: Pak Man Jum / Penggarap" class="input-field" />
+              <input type="text" id="fPelapor" required value="BMC Farm" placeholder="Contoh: BMC Farm / Penggarap" class="input-field" />
             </div>
           </div>
         </div>
@@ -1510,6 +1510,27 @@
             <option value="superadmin">Super Admin (akses penuh + atur hak akses)</option>
           </select>
         </div>
+        <div id="wrapPmPassword" class="hidden border-t border-slate-100 pt-3 mt-1 space-y-2.5">
+          <div>
+            <div class="text-xs font-semibold text-slate-700">Ubah Password <span class="text-slate-400 font-normal">(opsional)</span></div>
+            <p class="text-[11px] text-slate-500 mt-0.5">Default awal mengikuti No. WhatsApp. Isi kolom di bawah jika ingin mengganti password.</p>
+          </div>
+          <div>
+            <label for="pmOldPassword" class="block text-[11px] font-semibold text-slate-600 mb-1">Password Lama</label>
+            <input type="password" id="pmOldPassword" autocomplete="off" placeholder="Masukkan password lama pemilik" class="input-field text-xs" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="pmNewPassword" class="block text-[11px] font-semibold text-slate-600 mb-1">Password Baru</label>
+              <input type="password" id="pmNewPassword" autocomplete="new-password" placeholder="Minimal 4 karakter" class="input-field text-xs" />
+            </div>
+            <div>
+              <label for="pmConfirmPassword" class="block text-[11px] font-semibold text-slate-600 mb-1">Konfirmasi Password Baru</label>
+              <input type="password" id="pmConfirmPassword" autocomplete="new-password" placeholder="Ulangi password baru" class="input-field text-xs" />
+            </div>
+          </div>
+          <div id="pmPasswordError" class="hidden text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
+        </div>
         <div id="pemilikFormErr" class="hidden text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
         <div class="flex items-center justify-end gap-2 pt-2">
           <button type="button" id="btnCancelPemilikModal" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
@@ -1679,11 +1700,11 @@
         if (overlay) overlay.classList.add('hidden');
         if (sessionBar) sessionBar.classList.remove('hidden');
         const admin = isAdminUser(u);
+        const isSuper = isSuperAdminUser(u);
         const nmEl = document.getElementById('userSessionName');
         const rlEl = document.getElementById('userSessionRole');
         if (nmEl) nmEl.textContent = u.nama;
         if (rlEl) {
-          const isSuper = isSuperAdminUser(u);
           rlEl.textContent = isSuper ? 'Super Admin' : (admin ? 'Admin' : 'Pemilik');
           rlEl.className = 'px-1.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ' +
             (isSuper ? 'bg-purple-100 text-purple-800' : (admin ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-sky-800'));
@@ -1691,7 +1712,7 @@
         const tabFormBtn = document.getElementById('tabFormBtn');
         const tabEksporBtn = document.getElementById('tabEksporBtn');
         if (tabFormBtn) tabFormBtn.classList.toggle('hidden', !admin);
-        if (tabEksporBtn) tabEksporBtn.classList.toggle('hidden', !admin);
+        if (tabEksporBtn) tabEksporBtn.classList.toggle('hidden', !isSuper);
 
         const btnAddA = document.getElementById('btnAddAset');
         const btnAddP = document.getElementById('btnAddPemilik');
@@ -1721,7 +1742,7 @@
 
         const eksporVisible = !document.getElementById('viewEkspor').classList.contains('hidden');
         const formVisible = !document.getElementById('viewForm').classList.contains('hidden');
-        if (!admin && (eksporVisible || formVisible)) {
+        if ((!admin && formVisible) || (!isSuper && eksporVisible)) {
           switchTab('rekap');
         } else {
           populateAssetDropdown();
@@ -2705,7 +2726,7 @@ ${ASSETS.map((a) => `    "${a.no}. ${a.nama} — ${a.pemilik} (${a.lokasi})"`).j
       // ---- Navigation ----
       function switchTab(tab) {
         const _cu = getCurrentUser();
-        if (_cu && !isAdminUser(_cu) && (tab === 'ekspor' || tab === 'form')) tab = 'rekap';
+        if (_cu && ((!isAdminUser(_cu) && tab === 'form') || (!isSuperAdminUser(_cu) && tab === 'ekspor'))) tab = 'rekap';
         const map = { form: 'viewForm', aset: 'viewAset', pemilik: 'viewPemilik', rekap: 'viewRekap', kirim: 'viewKirim', ekspor: 'viewEkspor' };
         const btns = { form: 'tabFormBtn', aset: 'tabAsetBtn', pemilik: 'tabPemilikBtn', rekap: 'tabRekapBtn', kirim: 'tabKirimBtn', ekspor: 'tabEksporBtn' };
         Object.keys(map).forEach((k) => {
@@ -3209,6 +3230,13 @@ ${ASSETS.map((a) => `    "${a.no}. ${a.nama} — ${a.pemilik} (${a.lokasi})"`).j
           document.getElementById('pemilikForm').reset();
           document.getElementById('pmGender').value = 'L';
         }
+        const wPwd = document.getElementById('wrapPmPassword');
+        const pErr = document.getElementById('pmPasswordError');
+        ['pmOldPassword', 'pmNewPassword', 'pmConfirmPassword'].forEach((id) => {
+          const el = document.getElementById(id); if (el) el.value = '';
+        });
+        if (pErr) { pErr.textContent = ''; pErr.classList.add('hidden'); }
+        if (wPwd) wPwd.classList.toggle('hidden', ownerId == null);
         const _admModalP = isAdminUser();
         const _sadmModalP = isSuperAdminUser();
         const wRole = document.getElementById('wrapPmRole');
@@ -3231,7 +3259,7 @@ ${ASSETS.map((a) => `    "${a.no}. ${a.nama} — ${a.pemilik} (${a.lokasi})"`).j
         editingOwnerId = null;
       }
 
-      function handlePemilikFormSubmit(e) {
+      async function handlePemilikFormSubmit(e) {
         e.preventDefault();
         const err = document.getElementById('pemilikFormErr');
         const nama = (document.getElementById('pmNama').value || '').trim();
@@ -3254,6 +3282,63 @@ ${ASSETS.map((a) => `    "${a.no}. ${a.nama} — ${a.pemilik} (${a.lokasi})"`).j
         const match = rawMatch
           ? rawMatch.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)
           : (parts.length ? [parts[parts.length - 1]] : [nama.toLowerCase()]);
+
+        const oldPwd = (document.getElementById('pmOldPassword')?.value || '').trim();
+        const newPwd = (document.getElementById('pmNewPassword')?.value || '').trim();
+        const confirmPwd = (document.getElementById('pmConfirmPassword')?.value || '').trim();
+        const pErr = document.getElementById('pmPasswordError');
+        if (pErr) { pErr.textContent = ''; pErr.classList.add('hidden'); }
+        let pwdChanged = false;
+
+        if (editingOwnerId != null && (oldPwd || newPwd || confirmPwd)) {
+          const showPwdErr = (msg) => {
+            if (pErr) { pErr.textContent = msg; pErr.classList.remove('hidden'); }
+            else { err.textContent = msg; err.classList.remove('hidden'); }
+          };
+          if (!oldPwd || !newPwd || !confirmPwd) {
+            showPwdErr('Lengkapi Password Lama, Password Baru, dan Konfirmasi.');
+            return;
+          }
+          if (newPwd.length < 4) {
+            showPwdErr('Password baru minimal 4 karakter.');
+            return;
+          }
+          if (newPwd !== confirmPwd) {
+            showPwdErr('Konfirmasi password baru tidak cocok.');
+            return;
+          }
+          if (!gasWebAppUrl || !sessionToken) {
+            showPwdErr('Ubah password membutuhkan koneksi aktif ke server. Silakan login ulang.');
+            return;
+          }
+          const saveBtn = e.target.querySelector('button[type="submit"]');
+          const prevTxt = saveBtn ? saveBtn.textContent : '';
+          if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Memvalidasi...'; }
+          try {
+            const resp = await fetch(gasWebAppUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'change_password',
+                token: sessionToken,
+                ownerId: editingOwnerId,
+                oldPassword: oldPwd,
+                newPassword: newPwd
+              })
+            });
+            const resJson = await resp.json();
+            if (!resJson || !resJson.ok) {
+              showPwdErr((resJson && resJson.error) || 'Gagal mengubah password.');
+              return;
+            }
+            pwdChanged = true;
+          } catch (ex) {
+            showPwdErr('Gagal terhubung ke server untuk validasi password lama.');
+            return;
+          } finally {
+            if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = prevTxt; }
+          }
+        }
 
         if (editingOwnerId != null) {
           const idx = OWNERS.findIndex((x) => x.id === editingOwnerId);
@@ -3282,7 +3367,7 @@ ${ASSETS.map((a) => `    "${a.no}. ${a.nama} — ${a.pemilik} (${a.lokasi})"`).j
               }
             }
           }
-          showToast(`Data pemilik "${nama}" berhasil diperbarui.`);
+          showToast(pwdChanged ? `Data & password "${nama}" berhasil diperbarui.` : `Data pemilik "${nama}" berhasil diperbarui.`);
         } else {
           OWNERS.push({
             id: 'custom_' + Date.now(),
@@ -3476,7 +3561,8 @@ function readAllData(ss) {
     wa: String(r[3] || ''), email: String(r[4] || ''),
     match: String(r[5] || '').split(',').map(s => s.trim()).filter(Boolean),
     isCustom: String(r[6]).toUpperCase() === 'TRUE',
-    role: (function(v){ return (v === 'superadmin' || v === 'admin') ? v : 'pemilik'; })(String(r[7] || 'pemilik').trim().toLowerCase())
+    role: (function(v){ return (v === 'superadmin' || v === 'admin') ? v : 'pemilik'; })(String(r[7] || 'pemilik').trim().toLowerCase()),
+    _password: String(r[8] || '').trim()
   }));
   const parseReportRows = (rows) => rows.slice(1).filter(r => r[0]).map(r => ({
     id: String(r[0]), tanggal: String(r[1] || ''), mode: String(r[2] || 'kelapa'),
@@ -3496,12 +3582,34 @@ function readAllData(ss) {
   return { assets, owners, reports, sampleReports };
 }
 
+function stripOwnerSecrets(o) {
+  return {
+    id: o.id, nama: o.nama, gender: o.gender, wa: o.wa, email: o.email,
+    match: o.match, isCustom: o.isCustom, role: o.role
+  };
+}
+
+function passwordMatches(inputRaw, ownerObj) {
+  const raw = String(inputRaw || '').trim();
+  if (!raw) return false;
+  const stored = String(ownerObj._password || '').trim();
+  const waNorm = normWa(ownerObj.wa || '');
+  const effective = stored || waNorm;
+  if (!effective) return false;
+  if (raw === effective) return true;
+  if (waNorm && normWa(effective) === waNorm && normWa(raw) === waNorm) return true;
+  return false;
+}
+
 function filterForSession(data, session) {
-  if (session.isAdmin) return data;
+  const safeOwners = (data.owners || []).map(stripOwnerSecrets);
+  if (session.isAdmin) {
+    return { assets: data.assets, owners: safeOwners, reports: data.reports, sampleReports: data.sampleReports || [] };
+  }
   const me = data.owners.find(o => o.id === session.ownerId) || { id: session.ownerId, nama: session.nama, match: [] };
   return {
     assets: data.assets.filter(a => ownerMatchesRow(me, a.pemilik)),
-    owners: data.owners.filter(o => o.id === session.ownerId),
+    owners: safeOwners.filter(o => o.id === session.ownerId),
     reports: data.reports.filter(r => ownerMatchesRow(me, r.pemilik)),
     sampleReports: (data.sampleReports || []).filter(r => ownerMatchesRow(me, r.pemilik))
   };
@@ -3553,13 +3661,12 @@ function doPost(e) {
 
     if (action === 'login') {
       const emailIn = String(body.email || '').trim().toLowerCase();
-      const pwdIn = normWa(body.password || '');
-      if (!emailIn || !pwdIn) return jsonOut({ ok: false, error: 'Masukkan email dan password.' });
+      const pwdRaw = String(body.password || '').trim();
+      if (!emailIn || !pwdRaw) return jsonOut({ ok: false, error: 'Masukkan email dan password.' });
       const data = readAllData(ss);
       const matched = data.owners.find(o => String(o.email || '').trim().toLowerCase() === emailIn);
       if (!matched) return jsonOut({ ok: false, error: 'Email tidak ditemukan.' });
-      const storedPwd = normWa(matched.wa || '');
-      if (!storedPwd || pwdIn !== storedPwd) return jsonOut({ ok: false, error: 'Password tidak cocok.' });
+      if (!passwordMatches(pwdRaw, matched)) return jsonOut({ ok: false, error: 'Password tidak cocok.' });
 
       const token = Utilities.getUuid() + '-' + Date.now();
       const session = { ownerId: matched.id, id: matched.id, nama: matched.nama, role: matched.role, isAdmin: matched.role === 'admin' || matched.role === 'superadmin', isSuperAdmin: matched.role === 'superadmin' };
@@ -3570,6 +3677,34 @@ function doPost(e) {
 
     const session = getSession(body.token || '');
     if (!session) return jsonOut({ ok: false, error: 'Akses ditolak. Silakan login kembali.' });
+
+    if (action === 'change_password') {
+      const targetId = String(body.ownerId || session.ownerId || '').trim();
+      const oldPwd = String(body.oldPassword || '').trim();
+      const newPwd = String(body.newPassword || '').trim();
+      if (!targetId) return jsonOut({ ok: false, error: 'ID pemilik tidak valid.' });
+      if (!session.isAdmin && targetId !== session.ownerId) {
+        return jsonOut({ ok: false, error: 'Anda hanya dapat mengubah password akun sendiri.' });
+      }
+      if (!oldPwd || !newPwd) return jsonOut({ ok: false, error: 'Password lama dan baru wajib diisi.' });
+      if (newPwd.length < 4) return jsonOut({ ok: false, error: 'Password baru minimal 4 karakter.' });
+      const pHeaders = ['id','nama','gender','wa','email','match_keywords','is_custom','role','password'];
+      const sh = ensureSheet(ss, 'Pemilik', pHeaders);
+      sh.getRange(1, 1, 1, pHeaders.length).setValues([pHeaders]);
+      const allVals = sh.getDataRange().getValues();
+      let foundIdx = -1;
+      for (let i = 1; i < allVals.length; i++) {
+        if (String(allVals[i][0] || '').trim() === targetId) { foundIdx = i; break; }
+      }
+      if (foundIdx === -1) return jsonOut({ ok: false, error: 'Data pemilik tidak ditemukan.' });
+      const row = allVals[foundIdx];
+      const targetObj = { wa: String(row[3] || ''), _password: String(row[8] || '').trim() };
+      if (!passwordMatches(oldPwd, targetObj)) {
+        return jsonOut({ ok: false, error: 'Password lama tidak cocok.' });
+      }
+      sh.getRange(foundIdx + 1, 9).setValue("'" + newPwd);
+      return jsonOut({ ok: true, updatedAt: now });
+    }
 
     if (session.isAdmin) {
       if (Array.isArray(body.assets)) {
@@ -3584,24 +3719,31 @@ function doPost(e) {
 
       if (Array.isArray(body.owners)) {
         const existingRoles = {};
-        if (!session.isSuperAdmin) {
-          readAllData(ss).owners.forEach(eo => { existingRoles[eo.id] = eo.role || 'pemilik'; });
-        }
-        const pHeaders = ['id','nama','gender','wa','email','match_keywords','is_custom','role'];
+        const existingPasswords = {};
+        readAllData(ss).owners.forEach(eo => {
+          existingRoles[eo.id] = eo.role || 'pemilik';
+          existingPasswords[eo.id] = eo._password || '';
+        });
+        const pHeaders = ['id','nama','gender','wa','email','match_keywords','is_custom','role','password'];
         const sh = ensureSheet(ss, 'Pemilik', pHeaders);
         sh.getRange(1, 1, 1, pHeaders.length).setValues([pHeaders]);
-        if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, Math.max(8, sh.getLastColumn())).clearContent();
+        if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, Math.max(9, sh.getLastColumn())).clearContent();
         const rows = body.owners.map(o => {
           const reqRole = String(o.role || 'pemilik').trim().toLowerCase();
           const finalRole = session.isSuperAdmin
             ? ((reqRole === 'superadmin' || reqRole === 'admin') ? reqRole : 'pemilik')
             : (existingRoles[o.id] || 'pemilik');
+          const cleanWa = o.wa ? String(o.wa).replace(/^\\+/, '') : '';
+          const keepPwd = existingPasswords[o.id] !== undefined && existingPasswords[o.id] !== ''
+            ? existingPasswords[o.id]
+            : (cleanWa ? normWa(cleanWa) : '');
           return [
-            o.id, o.nama, o.gender || 'L', o.wa ? "'" + String(o.wa).replace(/^\\+/, '') : '',
-            o.email || '', Array.isArray(o.match) ? o.match.join(',') : '', !!o.isCustom, finalRole
+            o.id, o.nama, o.gender || 'L', cleanWa ? "'" + cleanWa : '',
+            o.email || '', Array.isArray(o.match) ? o.match.join(',') : '', !!o.isCustom, finalRole,
+            keepPwd ? "'" + keepPwd : ''
           ];
         });
-        if (rows.length) sh.getRange(2, 1, rows.length, 8).setValues(rows);
+        if (rows.length) sh.getRange(2, 1, rows.length, 9).setValues(rows);
       }
 
       if (Array.isArray(body.reports)) {
@@ -3754,6 +3896,7 @@ function doPost(e) {
       function resetForm() {
         document.getElementById('harvestForm').reset();
         document.getElementById('fTanggal').value = todayISO();
+        const _fPel = document.getElementById('fPelapor'); if (_fPel) _fPel.value = 'BMC Farm';
         const krDef = document.querySelector('input[name="kelapaTipe"][value="unduh"]');
         if (krDef) krDef.checked = true;
         syncKelapaTipeUI();
