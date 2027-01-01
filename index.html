@@ -108,12 +108,34 @@
               <i data-lucide="eye" class="w-4 h-4"></i>
             </button>
           </div>
+          <div class="flex justify-end mt-1.5">
+            <button type="button" id="btnForgotPwd" class="text-xs font-semibold text-emerald-700 hover:text-emerald-900 hover:underline transition">Lupa password?</button>
+          </div>
         </div>
         <div id="loginError" class="hidden text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2.5"></div>
         <button type="submit" class="w-full py-3 rounded-xl bg-emerald-800 text-white text-sm font-bold hover:bg-emerald-700 transition shadow-sm flex items-center justify-center gap-2">
           <i data-lucide="log-in" class="w-4 h-4"></i> Masuk ke Aplikasi
         </button>
-              <p class="text-center text-[11px] text-slate-400 pt-1">&copy; 2026 BMC Farm</p>
+        <p class="text-center text-[11px] text-slate-400 pt-1">&copy; 2026 BMC Farm</p>
+      </form>
+      <form id="forgotPwdForm" class="hidden p-6 space-y-4" novalidate>
+        <div>
+          <h2 class="text-sm font-bold text-emerald-950">Reset Password</h2>
+          <p class="text-xs text-slate-500 mt-1 leading-relaxed">Masukkan email terdaftar. Kami akan mengirim tautan untuk mereset password kembali ke nomor WhatsApp awal.</p>
+        </div>
+        <div>
+          <label for="forgotEmail" class="block text-xs font-semibold text-slate-700 mb-1.5">Email Terdaftar</label>
+          <input type="email" id="forgotEmail" required autocomplete="email" placeholder="nama@email.com" class="input-field" />
+        </div>
+        <div id="forgotError" class="hidden text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2.5"></div>
+        <div id="forgotSuccess" class="hidden text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2.5 leading-relaxed"></div>
+        <button type="submit" id="btnSubmitForgot" class="w-full py-3 rounded-xl bg-emerald-800 text-white text-sm font-bold hover:bg-emerald-700 transition shadow-sm flex items-center justify-center gap-2">
+          <i data-lucide="mail" class="w-4 h-4"></i> Kirim Link Reset
+        </button>
+        <button type="button" id="btnBackToLogin" class="w-full py-2 text-xs font-semibold text-slate-600 hover:text-emerald-800 transition">
+          &larr; Kembali ke Login
+        </button>
+        <p class="text-center text-[11px] text-slate-400 pt-1">&copy; 2026 BMC Farm</p>
       </form>
     </div>
   </div>
@@ -3331,6 +3353,10 @@ ${ASSETS.map((a) => `    "${a.no}. ${a.nama} — ${a.pemilik} (${a.lokasi})"`).j
               showPwdErr((resJson && resJson.error) || 'Gagal mengubah password.');
               return;
             }
+            if (!resJson.passwordUpdated) {
+              showPwdErr('Versi Apps Script (Code.gs) belum diperbarui — password belum berubah. Silakan perbarui Code.gs dan Deploy ulang (New version).');
+              return;
+            }
             pwdChanged = true;
           } catch (ex) {
             showPwdErr('Gagal terhubung ke server untuk validasi password lama.');
@@ -3528,6 +3554,7 @@ ${ASSETS.map((a) => `    "${a.no}. ${a.nama} — ${a.pemilik} (${a.lokasi})"`).j
       const GAS_SYNC_SCRIPT = `const SHEET_ID = '${SHEET_DB_ID}';
 const PBB_URL = 'https://infotagihanpbb.banyuwangikab.go.id/';
 const SESSION_TTL_SEC = 21600; // 6 jam
+const RESET_TTL_SEC = 1800; // 30 menit
 
 function getSS() {
   return SpreadsheetApp.openById(SHEET_ID);
@@ -3562,7 +3589,7 @@ function readAllData(ss) {
     match: String(r[5] || '').split(',').map(s => s.trim()).filter(Boolean),
     isCustom: String(r[6]).toUpperCase() === 'TRUE',
     role: (function(v){ return (v === 'superadmin' || v === 'admin') ? v : 'pemilik'; })(String(r[7] || 'pemilik').trim().toLowerCase()),
-    _password: String(r[8] || '').trim()
+    _password: (r.length > 8 && r[8] !== null && r[8] !== undefined) ? String(r[8]).trim() : ''
   }));
   const parseReportRows = (rows) => rows.slice(1).filter(r => r[0]).map(r => ({
     id: String(r[0]), tanggal: String(r[1] || ''), mode: String(r[2] || 'kelapa'),
@@ -3589,14 +3616,49 @@ function stripOwnerSecrets(o) {
   };
 }
 
+function timingSafeEq(a, b) {
+  const sa = String(a || ''), sb = String(b || '');
+  if (sa.length !== sb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < sa.length; i++) diff |= (sa.charCodeAt(i) ^ sb.charCodeAt(i));
+  return diff === 0;
+}
+
+function hashPassword(plain, salt, iters) {
+  const useSalt = salt || Utilities.getUuid().replace(/-/g, '');
+  const n = Number(iters) > 0 ? Number(iters) : 1000;
+  let digest = useSalt + ':' + String(plain || '');
+  for (let i = 0; i < n; i++) {
+    const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, digest, Utilities.Charset.UTF_8);
+    digest = bytes.map(b => ('0' + (b & 0xff).toString(16)).slice(-2)).join('');
+  }
+  return 'sha256$' + n + '$' + useSalt + '$' + digest;
+}
+
+function isHashedPassword(s) {
+  const p = String(s || '').trim().split('$');
+  return p.length === 4 && p[0] === 'sha256' && Number(p[1]) > 0 && p[2].length >= 8 && p[3].length === 64;
+}
+
 function passwordMatches(inputRaw, ownerObj) {
   const raw = String(inputRaw || '').trim();
   if (!raw) return false;
   const stored = String(ownerObj._password || '').trim();
   const waNorm = normWa(ownerObj.wa || '');
+
+  if (isHashedPassword(stored)) {
+    const parts = stored.split('$');
+    const iters = Number(parts[1]) || 1000;
+    const salt = parts[2];
+    if (timingSafeEq(hashPassword(raw, salt, iters), stored)) return true;
+    const rawWa = normWa(raw);
+    if (rawWa && rawWa !== raw && timingSafeEq(hashPassword(rawWa, salt, iters), stored)) return true;
+    return false;
+  }
+
   const effective = stored || waNorm;
   if (!effective) return false;
-  if (raw === effective) return true;
+  if (timingSafeEq(raw, effective)) return true;
   if (waNorm && normWa(effective) === waNorm && normWa(raw) === waNorm) return true;
   return false;
 }
@@ -3634,8 +3696,70 @@ function jsonOut(obj) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
+function escHtmlGas(s) {
+  return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function renderResetPage(ok, title, message, appUrl) {
+  const accent = ok ? '#065f46' : '#9f1239';
+  const bgBadge = ok ? '#ecfdf5' : '#fff1f2';
+  const icon = ok ? '&#10003;' : '&#33;';
+  const safeAppUrl = (appUrl && new RegExp('^https?://', 'i').test(appUrl)) ? appUrl : '';
+  const btnHtml = safeAppUrl
+    ? '<a href="' + escHtmlGas(safeAppUrl) + '" style="display:inline-block;margin-top:18px;padding:10px 20px;background:#065f46;color:#fff;text-decoration:none;border-radius:10px;font-weight:700;font-size:13px;">Kembali ke LaporPanen</a>'
+    : '';
+  const html = '<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + escHtmlGas(title) + '</title></head>'
+    + '<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f0fdf4;font-family:system-ui,-apple-system,sans-serif;padding:20px;">'
+    + '<div style="max-width:400px;width:100%;background:#fff;border:1px solid #d1fae5;border-radius:18px;padding:28px 24px;text-align:center;box-shadow:0 12px 30px rgba(6,95,70,0.08);">'
+    + '<div style="width:48px;height:48px;border-radius:999px;background:' + bgBadge + ';color:' + accent + ';font-size:24px;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">' + icon + '</div>'
+    + '<h1 style="margin:0 0 8px;font-size:18px;color:#064e3b;">' + escHtmlGas(title) + '</h1>'
+    + '<p style="margin:0;font-size:13px;line-height:1.6;color:#475569;">' + escHtmlGas(message) + '</p>'
+    + btnHtml
+    + '<div style="margin-top:20px;font-size:11px;color:#94a3b8;">LaporPanen &middot; Bani Muslih Boesairi<br>Powered by BMC Farm</div>'
+    + '</div></body></html>';
+  return HtmlService.createHtmlOutput(html).setTitle(title);
+}
+
 function doGet(e) {
   try {
+    const resetToken = (e && e.parameter && e.parameter.reset_token) ? String(e.parameter.reset_token).trim() : '';
+    if (resetToken) {
+      const cache = CacheService.getScriptCache();
+      const rawReset = cache.get('reset_' + resetToken);
+      if (!rawReset) {
+        return renderResetPage(false, 'Link Tidak Valid', 'Link reset password tidak valid atau sudah kedaluwarsa (berlaku 30 menit). Silakan minta link baru dari halaman login.', '');
+      }
+      let payload = null;
+      try { payload = JSON.parse(rawReset); } catch (_) {}
+      if (!payload || !payload.ownerId) {
+        cache.remove('reset_' + resetToken);
+        return renderResetPage(false, 'Link Tidak Valid', 'Data tautan reset rusak. Silakan ulangi permintaan reset dari halaman login.', '');
+      }
+      const ss = getSS();
+      const pSh = ss.getSheetByName('Pemilik');
+      if (!pSh) return renderResetPage(false, 'Gagal Reset', 'Tab Pemilik tidak ditemukan di database.', payload.appUrl || '');
+      const vals = pSh.getDataRange().getValues();
+      let foundIdx = -1;
+      for (let i = 1; i < vals.length; i++) {
+        if (String(vals[i][0] || '').trim() === payload.ownerId) { foundIdx = i; break; }
+      }
+      if (foundIdx === -1) {
+        cache.remove('reset_' + resetToken);
+        return renderResetPage(false, 'Gagal Reset', 'Akun pemilik tidak ditemukan di database.', payload.appUrl || '');
+      }
+      const ownerName = String(vals[foundIdx][1] || 'Pemilik');
+      const waNorm = normWa(vals[foundIdx][3] || '');
+      if (!waNorm) {
+        cache.remove('reset_' + resetToken);
+        return renderResetPage(false, 'Gagal Reset', 'Akun ini belum memiliki nomor WhatsApp terdaftar untuk dijadikan password awal.', payload.appUrl || '');
+      }
+      pSh.getRange(1, 9).setValue('password');
+      pSh.getRange(foundIdx + 1, 9).setValue("'" + hashPassword(waNorm));
+      SpreadsheetApp.flush();
+      cache.remove('reset_' + resetToken);
+      return renderResetPage(true, 'Password Berhasil Direset', 'Password untuk akun ' + ownerName + ' sudah dikembalikan ke nomor WhatsApp awal. Silakan login kembali di aplikasi LaporPanen.', payload.appUrl || '');
+    }
+
     const token = (e && e.parameter && e.parameter.token) ? String(e.parameter.token) : '';
     const session = getSession(token);
     if (!session) return jsonOut({ ok: false, error: 'Sesi tidak valid atau berakhir. Silakan login kembali.' });
@@ -3659,6 +3783,43 @@ function doPost(e) {
       return jsonOut({ ok: true });
     }
 
+    if (action === 'request_reset') {
+      const emailIn = String(body.email || '').trim().toLowerCase();
+      const appUrl = String(body.appUrl || '').trim();
+      if (!emailIn || emailIn.indexOf('@') === -1) {
+        return jsonOut({ ok: false, error: 'Masukkan alamat email yang valid.' });
+      }
+      const data = readAllData(ss);
+      const matched = data.owners.find(o => String(o.email || '').trim().toLowerCase() === emailIn);
+      if (!matched) {
+        return jsonOut({ ok: false, error: 'Email tidak ditemukan di daftar pemilik.' });
+      }
+      if (!normWa(matched.wa || '')) {
+        return jsonOut({ ok: false, error: 'Akun ini belum memiliki nomor WhatsApp terdaftar.' });
+      }
+      const resetToken = Utilities.getUuid().replace(/-/g, '') + '-' + Date.now();
+      CacheService.getScriptCache().put(
+        'reset_' + resetToken,
+        JSON.stringify({ ownerId: matched.id, email: emailIn, appUrl: new RegExp('^https?://', 'i').test(appUrl) ? appUrl : '' }),
+        RESET_TTL_SEC
+      );
+      const serviceUrl = ScriptApp.getService().getUrl();
+      const resetLink = serviceUrl + '?reset_token=' + encodeURIComponent(resetToken);
+      const subject = 'Reset Password — LaporPanen · Bani Muslih Boesairi';
+      const htmlBody = '<div style="font-family:system-ui,-apple-system,sans-serif;max-width:480px;margin:0 auto;padding:20px;border:1px solid #d1fae5;border-radius:14px;background:#ffffff;">'
+        + '<h2 style="margin:0 0 8px;color:#064e3b;font-size:18px;">Reset Password LaporPanen</h2>'
+        + '<p style="font-size:13px;color:#334155;line-height:1.6;margin:0 0 14px;">Assalamu\u2019alaikum <strong>' + escHtmlGas(matched.nama) + '</strong>,</p>'
+        + '<p style="font-size:13px;color:#334155;line-height:1.6;margin:0 0 18px;">Kami menerima permintaan reset password untuk akun LaporPanen Anda. Klik tombol di bawah untuk mengembalikan password ke <strong>nomor WhatsApp awal</strong> yang terdaftar:</p>'
+        + '<p style="text-align:center;margin:20px 0;"><a href="' + escHtmlGas(resetLink) + '" style="display:inline-block;padding:12px 24px;background:#065f46;color:#ffffff;text-decoration:none;border-radius:10px;font-weight:700;font-size:13px;">Reset Password Sekarang</a></p>'
+        + '<p style="font-size:12px;color:#64748b;line-height:1.5;margin:16px 0 0;">Tautan ini berlaku selama <strong>30 menit</strong> dan hanya dapat digunakan satu kali. Jika Anda tidak merasa meminta reset password, silakan abaikan email ini.</p>'
+        + '<hr style="border:none;border-top:1px solid #e2e8f0;margin:18px 0;">'
+        + '<p style="font-size:11px;color:#94a3b8;margin:0;">LaporPanen &middot; Bani Muslih Boesairi &mdash; Powered by BMC Farm</p>'
+        + '</div>';
+      const textBody = "Assalamu'alaikum " + matched.nama + ",\\n\\nKlik tautan berikut untuk mereset password LaporPanen kembali ke nomor WhatsApp awal (berlaku 30 menit, 1 kali pakai):\\n" + resetLink + "\\n\\nAbaikan email ini jika Anda tidak meminta reset password.";
+      MailApp.sendEmail({ to: matched.email, subject, body: textBody, htmlBody });
+      return jsonOut({ ok: true, resetSent: true, message: 'Link reset password sudah dikirim ke email Anda. Silakan cek kotak masuk atau folder Spam (berlaku 30 menit).' });
+    }
+
     if (action === 'login') {
       const emailIn = String(body.email || '').trim().toLowerCase();
       const pwdRaw = String(body.password || '').trim();
@@ -3667,6 +3828,24 @@ function doPost(e) {
       const matched = data.owners.find(o => String(o.email || '').trim().toLowerCase() === emailIn);
       if (!matched) return jsonOut({ ok: false, error: 'Email tidak ditemukan.' });
       if (!passwordMatches(pwdRaw, matched)) return jsonOut({ ok: false, error: 'Password tidak cocok.' });
+
+      // Auto-upgrade plaintext/default password to salted SHA-256 hash
+      if (!isHashedPassword(matched._password)) {
+        try {
+          const pSh = ss.getSheetByName('Pemilik');
+          if (pSh) {
+            const pVals = pSh.getDataRange().getValues();
+            for (let i = 1; i < pVals.length; i++) {
+              if (String(pVals[i][0] || '').trim() === matched.id) {
+                pSh.getRange(1, 9).setValue('password');
+                pSh.getRange(i + 1, 9).setValue("'" + hashPassword(matched._password || normWa(matched.wa || '') || pwdRaw));
+                SpreadsheetApp.flush();
+                break;
+              }
+            }
+          }
+        } catch (_) {}
+      }
 
       const token = Utilities.getUuid() + '-' + Date.now();
       const session = { ownerId: matched.id, id: matched.id, nama: matched.nama, role: matched.role, isAdmin: matched.role === 'admin' || matched.role === 'superadmin', isSuperAdmin: matched.role === 'superadmin' };
@@ -3698,12 +3877,14 @@ function doPost(e) {
       }
       if (foundIdx === -1) return jsonOut({ ok: false, error: 'Data pemilik tidak ditemukan.' });
       const row = allVals[foundIdx];
-      const targetObj = { wa: String(row[3] || ''), _password: String(row[8] || '').trim() };
+      const curPwd = (row.length > 8 && row[8] !== null && row[8] !== undefined) ? String(row[8]).trim() : '';
+      const targetObj = { wa: String(row[3] || ''), _password: curPwd };
       if (!passwordMatches(oldPwd, targetObj)) {
         return jsonOut({ ok: false, error: 'Password lama tidak cocok.' });
       }
-      sh.getRange(foundIdx + 1, 9).setValue("'" + newPwd);
-      return jsonOut({ ok: true, updatedAt: now });
+      sh.getRange(foundIdx + 1, 9).setValue("'" + hashPassword(newPwd));
+      SpreadsheetApp.flush();
+      return jsonOut({ ok: true, passwordUpdated: true, updatedAt: now });
     }
 
     if (session.isAdmin) {
@@ -3734,9 +3915,10 @@ function doPost(e) {
             ? ((reqRole === 'superadmin' || reqRole === 'admin') ? reqRole : 'pemilik')
             : (existingRoles[o.id] || 'pemilik');
           const cleanWa = o.wa ? String(o.wa).replace(/^\\+/, '') : '';
-          const keepPwd = existingPasswords[o.id] !== undefined && existingPasswords[o.id] !== ''
-            ? existingPasswords[o.id]
-            : (cleanWa ? normWa(cleanWa) : '');
+          const exPwd = existingPasswords[o.id] !== undefined ? String(existingPasswords[o.id]).trim() : '';
+          const keepPwd = exPwd
+            ? (isHashedPassword(exPwd) ? exPwd : hashPassword(exPwd))
+            : (cleanWa ? hashPassword(normWa(cleanWa)) : '');
           return [
             o.id, o.nama, o.gender || 'L', cleanWa ? "'" + cleanWa : '',
             o.email || '', Array.isArray(o.match) ? o.match.join(',') : '', !!o.isCustom, finalRole,
@@ -3744,6 +3926,7 @@ function doPost(e) {
           ];
         });
         if (rows.length) sh.getRange(2, 1, rows.length, 9).setValues(rows);
+        SpreadsheetApp.flush();
       }
 
       if (Array.isArray(body.reports)) {
@@ -5598,6 +5781,75 @@ function doPost(e) {
           }
         });
         document.getElementById('loginForm').addEventListener('submit', handleLoginSubmit);
+        const _btnForgot = document.getElementById('btnForgotPwd');
+        const _btnBackLogin = document.getElementById('btnBackToLogin');
+        const _forgotForm = document.getElementById('forgotPwdForm');
+        if (_btnForgot && _forgotForm) {
+          _btnForgot.addEventListener('click', () => {
+            document.getElementById('loginForm').classList.add('hidden');
+            _forgotForm.classList.remove('hidden');
+            const fErr = document.getElementById('forgotError');
+            const fOk = document.getElementById('forgotSuccess');
+            if (fErr) { fErr.textContent = ''; fErr.classList.add('hidden'); }
+            if (fOk) { fOk.textContent = ''; fOk.classList.add('hidden'); }
+            const curEmail = (document.getElementById('loginEmail')?.value || '').trim();
+            const fEmail = document.getElementById('forgotEmail');
+            if (fEmail) { if (curEmail) fEmail.value = curEmail; fEmail.focus(); }
+            if (window.lucide) lucide.createIcons();
+          });
+        }
+        if (_btnBackLogin && _forgotForm) {
+          _btnBackLogin.addEventListener('click', () => {
+            _forgotForm.classList.add('hidden');
+            document.getElementById('loginForm').classList.remove('hidden');
+          });
+        }
+        if (_forgotForm) {
+          _forgotForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const fErr = document.getElementById('forgotError');
+            const fOk = document.getElementById('forgotSuccess');
+            const btn = document.getElementById('btnSubmitForgot');
+            const emailIn = (document.getElementById('forgotEmail')?.value || '').trim().toLowerCase();
+            if (fErr) { fErr.textContent = ''; fErr.classList.add('hidden'); }
+            if (fOk) { fOk.textContent = ''; fOk.classList.add('hidden'); }
+            if (!emailIn || !emailIn.includes('@')) {
+              if (fErr) { fErr.textContent = 'Masukkan alamat email yang valid.'; fErr.classList.remove('hidden'); }
+              return;
+            }
+            if (!gasWebAppUrl) {
+              if (fErr) { fErr.textContent = 'URL Web App Apps Script belum diatur.'; fErr.classList.remove('hidden'); }
+              return;
+            }
+            const prevHtml = btn ? btn.innerHTML : '';
+            if (btn) { btn.disabled = true; btn.textContent = 'Mengirim...'; }
+            try {
+              const appUrl = window.location.href.split('#')[0].split('?')[0];
+              const res = await fetch(gasWebAppUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({ action: 'request_reset', email: emailIn, appUrl })
+              });
+              const data = await res.json();
+              if (!data || !data.ok) {
+                if (fErr) { fErr.textContent = (data && data.error) || 'Gagal mengirim link reset.'; fErr.classList.remove('hidden'); }
+                return;
+              }
+              if (!data.resetSent) {
+                if (fErr) { fErr.textContent = 'Versi Apps Script (Code.gs) belum mendukung reset email. Perbarui Code.gs & Deploy ulang (New version).'; fErr.classList.remove('hidden'); }
+                return;
+              }
+              if (fOk) {
+                fOk.textContent = data.message || 'Link reset password telah dikirim ke email Anda. Berlaku 30 menit.';
+                fOk.classList.remove('hidden');
+              }
+            } catch (ex) {
+              if (fErr) { fErr.textContent = 'Gagal terhubung ke server untuk mengirim email reset.'; fErr.classList.remove('hidden'); }
+            } finally {
+              if (btn) { btn.disabled = false; btn.innerHTML = prevHtml; if (window.lucide) lucide.createIcons(); }
+            }
+          });
+        }
         const emasInp = document.getElementById('hargaEmasAntam');
         if (emasInp) {
           emasInp.value = String(loadHargaEmas());
